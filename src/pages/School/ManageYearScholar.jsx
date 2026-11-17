@@ -439,6 +439,7 @@ const ManageYearScholar = () => {
   const [loadingStudentId, setLoadingStudentId] = useState(null);
   const [promoteModalOpen, setPromoteModalOpen] = useState(false);
   const [confirmPromoteOpen, setConfirmPromoteOpen] = useState(false);
+  const [confirmGraduateOpen, setConfirmGraduateOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState(null);
   const [targetGrades, setTargetGrades] = useState([]);
   const [loadingTargetGrades, setLoadingTargetGrades] = useState(false);
@@ -705,6 +706,14 @@ const ManageYearScholar = () => {
     setConfirmAction(null);
   }, [promoting]);
 
+  const handleOpenGraduateConfirm = useCallback(() => {
+    setConfirmGraduateOpen(true);
+  }, []);
+
+  const handleCloseGraduateConfirm = useCallback(() => {
+    setConfirmGraduateOpen(false);
+  }, []);
+
   const handleConfirmPromote = useCallback(async () => {
     const student = historyModalStudent?.rawStudent;
     const isKeep = confirmAction === "mantener";
@@ -909,7 +918,7 @@ const ManageYearScholar = () => {
                 {historyModalStudent.annual.promedioGeneral ?? "-"}
               </span>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <div className="w-36">
                 <SimpleButton
                   type="button"
@@ -919,6 +928,18 @@ const ManageYearScholar = () => {
                   text="text-surface"
                   noRounded={false}
                   onClick={handleOpenPromoteModal}
+                  disabled={promoting}
+                />
+              </div>
+              <div className="w-36">
+                <SimpleButton
+                  type="button"
+                  msj="Graduar"
+                  icon="GraduationCap"
+                  bg="bg-accent"
+                  text="text-surface"
+                  noRounded={false}
+                  onClick={handleOpenGraduateConfirm}
                   disabled={promoting}
                 />
               </div>
@@ -1069,6 +1090,41 @@ const ManageYearScholar = () => {
                 text="text-surface"
                 onClick={handleConfirmPromote}
                 disabled={promoting}
+              />
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={confirmGraduateOpen}
+        onClose={handleCloseGraduateConfirm}
+        title="Confirmar graduación"
+        size="lg"
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-sm opacity-80">
+            ¿Está seguro de graduar a{" "}
+            <strong>{historyModalStudent?.nombre ?? "el estudiante"}</strong>?
+          </p>
+          <div className="flex justify-end gap-2">
+            <div className="w-36">
+              <SimpleButton
+                type="button"
+                msj="Cancelar"
+                bg="bg-secondary"
+                text="text-surface"
+                onClick={handleCloseGraduateConfirm}
+              />
+            </div>
+            <div className="w-36">
+              <SimpleButton
+                type="button"
+                msj="Sí, graduar"
+                icon="GraduationCap"
+                bg="bg-accent"
+                text="text-surface"
+                onClick={handleCloseGraduateConfirm}
               />
             </div>
           </div>

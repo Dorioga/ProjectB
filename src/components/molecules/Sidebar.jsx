@@ -127,8 +127,8 @@ const Sidebar = () => {
             </div>
           )}
         </div>
-        <div className="row-span-8 md:row-span-7 2xl:row-span-8 flex flex-col justify-start overflow-y-auto pt-0 sm:pt-3">
-          <ul className="">
+        <div className="row-span-8 md:row-span-7 2xl:row-span-8 min-h-0 flex flex-col justify-start overflow-y-auto sidebar-scroll pt-0 pr-1 sm:pt-3">
+          <ul className="flex flex-col gap-1 py-1">
             {menuItems.map((item, id) => {
               const IconComponent = LucideIcons[item.icon] || LucideIcons.User;
               const isModal = item.type !== "link";
