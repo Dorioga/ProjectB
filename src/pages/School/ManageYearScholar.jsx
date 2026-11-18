@@ -436,6 +436,7 @@ const ManageYearScholar = () => {
   const [isLoading, setIsLoading] = useState(false);
 
   const [historyModalStudent, setHistoryModalStudent] = useState(null);
+  const [isGradeEleven, setIsGradeEleven] = useState(false);
   const [loadingStudentId, setLoadingStudentId] = useState(null);
   const [promoteModalOpen, setPromoteModalOpen] = useState(false);
   const [confirmPromoteOpen, setConfirmPromoteOpen] = useState(false);
@@ -637,6 +638,7 @@ const ManageYearScholar = () => {
       setLoadingStudentId(studentId);
       try {
         const history = await fetchStudentHistory(student);
+        setIsGradeEleven(false);
         setHistoryModalStudent({ ...history, rawStudent: student });
       } catch (err) {
         console.error("ManageYearScholar - historial error:", err);
@@ -899,7 +901,10 @@ const ManageYearScholar = () => {
 
       <Modal
         isOpen={Boolean(historyModalStudent)}
-        onClose={() => setHistoryModalStudent(null)}
+        onClose={() => {
+          setHistoryModalStudent(null);
+          setIsGradeEleven(false);
+        }}
         title={`Historial de notas — ${historyModalStudent?.nombre ?? ""}`}
         size="7xl"
       >
@@ -918,31 +923,43 @@ const ManageYearScholar = () => {
                 {historyModalStudent.annual.promedioGeneral ?? "-"}
               </span>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <div className="w-36">
-                <SimpleButton
-                  type="button"
-                  msj="Promover"
-                  icon="CheckSquare"
-                  bg="bg-primary"
-                  text="text-surface"
-                  noRounded={false}
-                  onClick={handleOpenPromoteModal}
-                  disabled={promoting}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2 cursor-pointer select-none text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={isGradeEleven}
+                  onChange={(e) => setIsGradeEleven(e.target.checked)}
+                  className="w-4 h-4 accent-primary"
                 />
-              </div>
-              <div className="w-36">
-                <SimpleButton
-                  type="button"
-                  msj="Graduar"
-                  icon="GraduationCap"
-                  bg="bg-accent"
-                  text="text-surface"
-                  noRounded={false}
-                  onClick={handleOpenGraduateConfirm}
-                  disabled={promoting}
-                />
-              </div>
+                Es Grado 11 ? 
+              </label>
+              {isGradeEleven ? (
+                <div className="w-36">
+                  <SimpleButton
+                    type="button"
+                    msj="Graduar"
+                    icon="GraduationCap"
+                    bg="bg-accent"
+                    text="text-surface"
+                    noRounded={false}
+                    onClick={handleOpenGraduateConfirm}
+                    disabled={promoting}
+                  />
+                </div>
+              ) : (
+                <div className="w-36">
+                  <SimpleButton
+                    type="button"
+                    msj="Promover"
+                    icon="CheckSquare"
+                    bg="bg-primary"
+                    text="text-surface"
+                    noRounded={false}
+                    onClick={handleOpenPromoteModal}
+                    disabled={promoting}
+                  />
+                </div>
+              )}
               <div className="w-36">
                 <SimpleButton
                   type="button"
