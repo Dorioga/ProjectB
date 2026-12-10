@@ -191,7 +191,7 @@ export async function updateStudentGrade(payload) {
  * Promueve o mantiene a un estudiante en un grado.
  *
  * Endpoint: POST /promote/student
- * @param {{ fk_student: number, fk_grade_old: number, fk_grade: number }} payload
+ * @param {{ fk_student: number, fk_grade_old: number, fk_grade: number, fk_user: number }} payload
  * @returns {Promise<Object>} Respuesta del servidor.
  */
 export async function promoteStudent(payload) {
@@ -210,6 +210,36 @@ export async function promoteStudent(payload) {
   if (data && typeof data === "object" && "data" in data) return data.data;
   if (data !== undefined && data !== null) return data;
   throw new Error("Respuesta inesperada de /promote/student.");
+}
+
+/**
+ * Gradúa a un estudiante.
+ *
+ * Endpoint: POST /students/promote/graduate
+ * @param {{ fk_user: number, fk_student: number, fk_grade_old: number, graduado: string }} payload
+ * @returns {Promise<Object>} Respuesta del servidor.
+ */
+export async function graduateStudent(payload) {
+  if (!payload || typeof payload !== "object") {
+    throw new Error("payload debe ser un objeto.");
+  }
+  if (
+    ![payload.fk_user, payload.fk_student, payload.fk_grade_old, payload.graduado].every(
+      (v) => v !== undefined && v !== null && v !== "",
+    )
+  ) {
+    throw new Error(
+      "fk_user, fk_student, fk_grade_old y graduado son requeridos.",
+    );
+  }
+  const res = await ApiClient.instance.post(
+    "/students/promote/graduate",
+    payload,
+  );
+  const data = res;
+  if (data && typeof data === "object" && "data" in data) return data.data;
+  if (data !== undefined && data !== null) return data;
+  throw new Error("Respuesta inesperada de /students/promote/graduate.");
 }
 
 export async function getStudent(payload) {

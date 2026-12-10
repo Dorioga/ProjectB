@@ -12,6 +12,7 @@ import useAuth from "../../lib/hooks/useAuth";
 import { useNotify } from "../../lib/hooks/useNotify";
 import {
   getBoletin,
+  graduateStudent as graduateStudentService,
   promoteStudent as promoteStudentService,
 } from "../../services/studentService";
 
@@ -424,7 +425,8 @@ const ManageYearScholar = () => {
   const { getStudentGrades, getGradeOnlySede, getInstitutionScales } =
     useSchool();
   const { getTeacherSede, getTeacherGrades } = useTeacher();
-  const { idSede, nameSede, idDocente, token, rol, idInstitution } = useAuth();
+  const { idSede, nameSede, idDocente, token, rol, idInstitution, userId } =
+    useAuth();
   const notify = useNotify();
 
   const [sedeId, setSedeId] = useState("");
@@ -436,16 +438,17 @@ const ManageYearScholar = () => {
   const [isLoading, setIsLoading] = useState(false);
 
   const [historyModalStudent, setHistoryModalStudent] = useState(null);
-  // const [isGradeEleven, setIsGradeEleven] = useState(false);
+  const [isGradeEleven, setIsGradeEleven] = useState(false);
   const [loadingStudentId, setLoadingStudentId] = useState(null);
   const [promoteModalOpen, setPromoteModalOpen] = useState(false);
   const [confirmPromoteOpen, setConfirmPromoteOpen] = useState(false);
-  // const [confirmGraduateOpen, setConfirmGraduateOpen] = useState(false);
+  const [confirmGraduateOpen, setConfirmGraduateOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState(null);
   const [targetGrades, setTargetGrades] = useState([]);
   const [loadingTargetGrades, setLoadingTargetGrades] = useState(false);
   const [targetGradeId, setTargetGradeId] = useState("");
   const [promoting, setPromoting] = useState(false);
+  const [graduating, setGraduating] = useState(false);
 
   const notifyRef = useRef(notify);
   useEffect(() => {
@@ -638,7 +641,7 @@ const ManageYearScholar = () => {
       setLoadingStudentId(studentId);
       try {
         const history = await fetchStudentHistory(student);
-        // setIsGradeEleven(false);
+        setIsGradeEleven(false);
         setHistoryModalStudent({ ...history, rawStudent: student });
       } catch (err) {
         console.error("ManageYearScholar - historial error:", err);
@@ -661,14 +664,18 @@ const ManageYearScholar = () => {
       if (!currentGrade) {
         throw new Error("No se pudo identificar el grado actual.");
       }
+      if (!userId) {
+        throw new Error("No se pudo identificar el usuario.");
+      }
 
       await promoteStudentService({
         fk_student: Number(studentId),
         fk_grade_old: Number(currentGrade),
         fk_grade: Number(targetGrade),
+        fk_user: Number(userId),
       });
     },
-    [],
+    [userId],
   );
 
   const handleOpenPromoteModal = useCallback(() => {
@@ -708,13 +715,47 @@ const ManageYearScholar = () => {
     setConfirmAction(null);
   }, [promoting]);
 
-  // const handleOpenGraduateConfirm = useCallback(() => {
-  //   setConfirmGraduateOpen(true);
-  // }, []);
+  const handleOpenGraduateConfirm = useCallback(() => {
+    setConfirmGraduateOpen(true);
+  }, []);
 
-  // const handleCloseGraduateConfirm = useCallback(() => {
-  //   setConfirmGraduateOpen(false);
-  // }, []);
+  const handleCloseGraduateConfirm = useCallback(() => {
+    if (graduating) return;
+    setConfirmGraduateOpen(false);
+  }, [graduating]);
+
+  const handleConfirmGraduate = useCallback(async () => {
+    const student = historyModalStudent?.rawStudent;
+    const studentId = getStudentId(student);
+    if (!studentId || !gradeId || graduating) return;
+    if (!userId) {
+      notifyRef.current.error("No se pudo identificar el usuario.");
+      return;
+    }
+    setGraduating(true);
+    try {
+      await graduateStudentService({
+        fk_user: Number(userId),
+        fk_student: Number(studentId),
+        fk_grade_old: Number(gradeId),
+        graduado: "Si",
+      });
+      notifyRef.current.success(
+        `${historyModalStudent?.nombre ?? "El estudiante"} fue graduado correctamente.`,
+      );
+      setConfirmGraduateOpen(false);
+      setHistoryModalStudent(null);
+      setIsGradeEleven(false);
+      fetchStudents();
+    } catch (err) {
+      console.error("ManageYearScholar - graduar error:", err);
+      notifyRef.current.error(
+        err?.message || "No se pudo graduar al estudiante.",
+      );
+    } finally {
+      setGraduating(false);
+    }
+  }, [historyModalStudent, gradeId, graduating, userId, fetchStudents]);
 
   const handleConfirmPromote = useCallback(async () => {
     const student = historyModalStudent?.rawStudent;
@@ -903,7 +944,7 @@ const ManageYearScholar = () => {
         isOpen={Boolean(historyModalStudent)}
         onClose={() => {
           setHistoryModalStudent(null);
-          // setIsGradeEleven(false);
+          setIsGradeEleven(false);
         }}
         title={`Historial de notas — ${historyModalStudent?.nombre ?? ""}`}
         size="7xl"
@@ -924,8 +965,6 @@ const ManageYearScholar = () => {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {/* Check "Es Grado 11" y botón "Graduar" (deshabilitados temporalmente) */}
-              {/*
               <label className="flex items-center gap-2 cursor-pointer select-none text-sm font-medium">
                 <input
                   type="checkbox"
@@ -945,7 +984,7 @@ const ManageYearScholar = () => {
                     text="text-surface"
                     noRounded={false}
                     onClick={handleOpenGraduateConfirm}
-                    disabled={promoting}
+                    disabled={promoting || graduating}
                   />
                 </div>
               ) : (
@@ -958,23 +997,10 @@ const ManageYearScholar = () => {
                     text="text-surface"
                     noRounded={false}
                     onClick={handleOpenPromoteModal}
-                    disabled={promoting}
+                    disabled={promoting || graduating}
                   />
                 </div>
               )}
-              */}
-              <div className="w-36">
-                <SimpleButton
-                  type="button"
-                  msj="Promover"
-                  icon="CheckSquare"
-                  bg="bg-primary"
-                  text="text-surface"
-                  noRounded={false}
-                  onClick={handleOpenPromoteModal}
-                  disabled={promoting}
-                />
-              </div>
               <div className="w-36">
                 <SimpleButton
                   type="button"
@@ -1128,8 +1154,6 @@ const ManageYearScholar = () => {
         </div>
       </Modal>
 
-      {/* Modal de graduación (deshabilitado temporalmente) */}
-      {/*
       <Modal
         isOpen={confirmGraduateOpen}
         onClose={handleCloseGraduateConfirm}
@@ -1149,22 +1173,23 @@ const ManageYearScholar = () => {
                 bg="bg-secondary"
                 text="text-surface"
                 onClick={handleCloseGraduateConfirm}
+                disabled={graduating}
               />
             </div>
             <div className="w-36">
               <SimpleButton
                 type="button"
-                msj="Sí, graduar"
+                msj={graduating ? "Graduando..." : "Sí, graduar"}
                 icon="GraduationCap"
                 bg="bg-accent"
                 text="text-surface"
-                onClick={handleCloseGraduateConfirm}
+                onClick={handleConfirmGraduate}
+                disabled={graduating}
               />
             </div>
           </div>
         </div>
       </Modal>
-      */}
     </div>
   );
 };
