@@ -351,18 +351,25 @@ const ManageStudent = () => {
             },
           ]
         : []),
-            {
-        accessorKey: "estado_estudiante",
+      {
+        id: "estado_estudiante",
         header: "Estado",
+        accessorFn: (row) =>
+          String(row?.graduado ?? "").trim().toLowerCase() === "si"
+            ? "Graduado"
+            : row?.estado_estudiante || "Activo",
         cell: ({ getValue }) => {
           const value = getValue() || "Activo";
+          const isGraduado = String(value).toLowerCase() === "graduado";
           const isInactivo = String(value).toLowerCase() === "inactivo";
           return (
             <span
               className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                isInactivo
-                  ? "bg-gray-200 text-gray-700"
-                  : "bg-green-100 text-green-700"
+                isGraduado
+                  ? "bg-blue-100 text-blue-700"
+                  : isInactivo
+                    ? "bg-gray-200 text-gray-700"
+                    : "bg-green-100 text-green-700"
               }`}
             >
               {value}
